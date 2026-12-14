@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Pantry Keeper — what's in your pantry, fridge &amp; freezer</title>
+<title>Can I Make This? — pantry, fridge &amp; freezer inventory</title>
+<meta name="description" content="A simple pantry, fridge and freezer inventory. Keep up with what you have and check if you can make a recipe. $2.99 a month.">
 <meta name="theme-color" content="#2f6b33">
 <style>
   :root{
@@ -82,14 +83,35 @@
          opacity:0;pointer-events:none;transition:opacity .25s;max-width:92vw;text-align:center;z-index:50;}
   #toast.show{opacity:1;}
   footer{color:var(--grey);font-size:15px;text-align:center;padding:0 18px 30px;}
+  .peeknote{background:#fdf6e0;border:2px solid var(--gold);border-radius:14px;padding:14px 16px;margin:0 0 18px;}
+  body.peek nav,body.peek .bigbtns,body.peek #receiptFile,body.peek #itemFile,body.peek #readerNote,body.peek #reviewCard,body.peek #itemReviewCard,body.peek #handForm,body.peek #sampleNote,body.peek #viewRecipe,body.peek #viewShop{display:none !important;}
 </style>
 </head>
-<body>
+<body class="peek">
 <header>
-  <h1>🥦 Pantry Keeper</h1>
-  <p>What's in your pantry, fridge &amp; freezer — without digging.</p>
+  <h1>🥦 Can I Make This?</h1>
+  <p>Your pantry, fridge &amp; freezer inventory — without digging.</p>
 </header>
 <main>
+  <div class="peeknote" id="peekNote">👀 <b>Just a peek.</b> This is only a little sample. The full app is $2.99 a month. Want a real look around first? Email <a href="mailto:affiliatefindstools@gmail.com">affiliatefindstools@gmail.com</a> and ask Mary.</div>
+  <section id="acct" class="card">
+    <h2>Your account</h2><p id="acctText" class="hint"></p><p id="acctNote" class="hint"></p>
+    <div id="acctBtns" class="rowbtns"><button id="acctShowSignIn">Sign in</button><button class="plain" id="acctShowSignUp">Make an account</button></div>
+    <div id="acctOutBtns" class="rowbtns hidden"><button class="plain" id="acctSignOut">Sign out</button></div>
+    <form id="acctForm" class="hidden">
+      <label for="aEmail">Email</label><input id="aEmail" type="email" autocomplete="email">
+      <label for="aPass">Password</label><input id="aPass" type="password" autocomplete="current-password">
+      <p id="aMsg" class="hint"></p>
+      <div class="rowbtns"><button type="submit" id="aDoSignIn">Sign in</button><button type="button" id="aDoSignUp">Make an account</button></div>
+      <div class="rowbtns"><button type="button" class="plain" id="aForgot">Forgot password</button><button type="button" class="plain" id="aCancel">Never mind</button></div>
+    </form>
+  </section>
+  <section id="payCard" class="card hidden">
+    <h2>Can I Make This? is $2.99 a month</h2>
+    <p>Your account is made, but this email has not paid yet. Pay with this same email and it opens by itself. It renews monthly until you cancel.</p>
+    <p id="payNote" class="hint"></p>
+    <div class="rowbtns"><button id="payBtn" class="gold">Pay $2.99 a month</button><button id="payCheck" class="plain">I paid — check again</button></div>
+  </section>
   <nav>
     <button id="navShelves" class="on">🧺 My shelves</button>
     <button id="navRecipe">🍳 Can I make this?</button>
@@ -220,8 +242,9 @@
     </div>
   </section>
 </main>
-<footer>Pantry Keeper keeps your list on this phone/computer only — no account, no sign-up.<br><br>💚 <a href="https://www.facebook.com/profile.php?id=61597367587276" target="_blank" rel="noopener">Inventory Buddy on Facebook</a><br><br>👥 <a href="https://www.facebook.com/groups/affiliatefindstools" target="_blank" rel="noopener">Amazon Beginners &amp; Beyond group</a><br><br>🎁 <a href="https://giftkeepersecret.com" target="_blank" rel="noopener">Gift Keeper</a><br><br>🐾 <a href="https://yourpetkeeper.com" target="_blank" rel="noopener">Pet Keeper</a><br><br>📊 <a href="https://whatdimake.com" target="_blank" rel="noopener">What'd I Make?</a><br><br>🔔 <a href="https://trialsandsubs.com" target="_blank" rel="noopener">Trials &amp; Subs</a><br><br>💚 <a href="https://chaoslifehacks.com" target="_blank" rel="noopener">Chaos Life Hacks</a></footer>
+<footer>Can I Make This? — $2.99 a month. No ads and no tracking people. Your email is only for your account, and the app only keeps what you add. Mary does not look at your list. <a href="privacy.html">Privacy</a><br><br>💚 <a href="https://www.facebook.com/profile.php?id=61597367587276" target="_blank" rel="noopener">Inventory Buddy on Facebook</a><br><br>👥 <a href="https://www.facebook.com/groups/affiliatefindstools" target="_blank" rel="noopener">Amazon Beginners &amp; Beyond group</a><br><br>🎁 <a href="https://giftkeepersecret.com" target="_blank" rel="noopener">Gift Keeper</a><br><br>🐾 <a href="https://yourpetkeeper.com" target="_blank" rel="noopener">Pet Keeper</a><br><br>📊 <a href="https://whatdimake.com" target="_blank" rel="noopener">What'd I Make?</a><br><br>🔔 <a href="https://trialsandsubs.com" target="_blank" rel="noopener">Trials &amp; Subs</a><br><br>💚 <a href="https://chaoslifehacks.com" target="_blank" rel="noopener">Chaos Life Hacks</a></footer>
 <div id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 "use strict";
 /* ================================================================
@@ -239,8 +262,9 @@
    with just the one thing in the photo) — so the door can tell
    the two apart.
    ================================================================ */
-var READER_URL = "https://hjguojsuzkonkavfzpsv.supabase.co/functions/v1/read-receipt";  /* Pantry Keeper read-receipt door (wired 2026-11-21) */
-var READER_KEY = "sb_publishable_yjHwKR9--lQ1M3IFTt6j4g_pjJ7YGUq";  /* Pantry Keeper project public key (wired 2026-11-21) */
+var READER_URL = "https://hjguojsuzkonkavfzpsv.supabase.co/functions/v1/read-receipt";  /* Can I Make This? read-receipt door (wired 2026-11-21) */
+var READER_KEY = "sb_publishable_yjHwKR9--lQ1M3IFTt6j4g_pjJ7YGUq";  /* Can I Make This? project public key (wired 2026-11-21) */
+var PAYMENT_LINK = "https://buy.stripe.com/fZuaEXbky6mP7lH3JN0ZW0a"; /* public Stripe link only; never a secret */
 
 /* === PURE LOGIC (tested) === */
 var SHELVES = ["pantry", "fridge", "freezer"];
@@ -495,9 +519,15 @@ function load(){
 }
 function save(){
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  pushToAccount();
 }
 state = load();
 if (!state){ state = {items: samples(), shopping: []}; save(); }
+/* Signed out is always a read-only sample peek. A real list already on
+   this device stays in storage, untouched, and merges on sign-in. */
+var peekMode = true;
+var PEEK_ITEMS = samples();
+document.body.classList.add("peek");
 
 function $(id){ return document.getElementById(id); }
 function esc(s){
@@ -517,6 +547,7 @@ function toast(msg){
 /* ---------------- views ---------------- */
 var curView = "shelves", curShelf = "pantry";
 function showView(v){
+  if (peekMode) v = "shelves";
   curView = v;
   $("viewShelves").classList.toggle("hidden", v !== "shelves");
   $("viewRecipe").classList.toggle("hidden", v !== "recipe");
@@ -534,7 +565,7 @@ $("navShop").addEventListener("click", function(){ showView("shop"); });
 /* ---------------- shelves ---------------- */
 var SHELF_LABEL = {pantry: "🥫 Pantry", fridge: "🧊 Fridge", freezer: "❄️ Freezer"};
 function shelfItems(shelf){
-  return state.items.filter(function(it){ return it.shelf === shelf; })
+  return (peekMode ? PEEK_ITEMS : state.items).filter(function(it){ return it.shelf === shelf; })
     .sort(function(a, b){ return a.name.localeCompare(b.name); });
 }
 function renderShelves(){
@@ -545,7 +576,7 @@ function renderShelves(){
     b.textContent = SHELF_LABEL[s] + " (" + shelfItems(s).length + ")";
   });
   var anySample = state.items.some(function(it){ return it.sample; });
-  $("sampleNote").classList.toggle("hidden", !anySample);
+  $("sampleNote").classList.toggle("hidden", peekMode || !anySample);
   var list = shelfItems(curShelf), box = $("shelfList");
   if (!list.length){
     box.innerHTML = '<div class="empty">Nothing on this shelf yet.<br>' +
@@ -556,10 +587,11 @@ function renderShelves(){
     return '<div class="item"><div class="top"><span class="name">' + esc(it.name) +
       (it.sample ? '<span class="pill sample">sample</span>' : "") +
       '</span><span class="count">× ' + it.count + '</span></div>' +
+      (peekMode ? '' :
       '<div class="actions">' +
       '<button data-act="used" data-id="' + it.id + '">Used it up (−1)</button>' +
       '<button class="danger" data-act="gone" data-id="' + it.id + '">All gone</button>' +
-      '</div></div>';
+      '</div>') + '</div>';
   }).join("");
   box.querySelectorAll("button[data-act]").forEach(function(b){
     b.addEventListener("click", function(){
@@ -595,6 +627,7 @@ $("hShelfPick").querySelectorAll("button").forEach(function(b){
   });
 });
 $("handBtn").addEventListener("click", function(){
+  if (peekMode) return;
   $("reviewCard").classList.add("hidden");
   $("itemReviewCard").classList.add("hidden");
   $("readerNote").classList.add("hidden");
@@ -603,6 +636,7 @@ $("handBtn").addEventListener("click", function(){
 });
 $("hCancel").addEventListener("click", function(){ $("handForm").classList.add("hidden"); });
 $("handForm").addEventListener("submit", function(ev){
+  if (peekMode){ ev.preventDefault(); return; }
   ev.preventDefault();
   var name = $("hName").value.trim();
   if (!name){ toast("Give it a name first."); return; }
@@ -624,6 +658,7 @@ $("handForm").addEventListener("submit", function(ev){
    she checks it and taps Save, exactly like the other readers. */
 var readBusy = false;
 $("receiptBtn").addEventListener("click", function(){
+  if (peekMode) return;
   if (!READER_URL){
     $("handForm").classList.add("hidden");
     $("reviewCard").classList.add("hidden");
@@ -636,6 +671,7 @@ $("receiptBtn").addEventListener("click", function(){
 });
 $("readerNoteOk").addEventListener("click", function(){ $("readerNote").classList.add("hidden"); });
 $("receiptFile").addEventListener("change", function(){
+  if (peekMode) return;
   var f = $("receiptFile").files && $("receiptFile").files[0];
   $("receiptFile").value = "";
   if (f) readReceiptPhoto(f);
@@ -664,17 +700,23 @@ function shrinkPhoto(file, cb){
    question it's answering: "receipt" = everything on this receipt,
    "item" = just the one thing in this photo. */
 function callReader(b64, mode){
+  if (peekMode) return Promise.reject(new Error("peek"));
   var ctrl = ("AbortController" in window) ? new AbortController() : null;
   var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 20000) : null;
-  return fetch(READER_URL, {
+  if (!sb) return Promise.reject(new Error("no account"));
+  return sb.auth.getSession().then(function(sr){
+    var session = sr && sr.data && sr.data.session;
+    if (!session) throw new Error("signed out");
+    return fetch(READER_URL, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       "apikey": READER_KEY,
-      "Authorization": "Bearer " + READER_KEY
+      "Authorization": "Bearer " + session.access_token
     },
     body: JSON.stringify({image_base64: b64, mime_type: "image/jpeg", mode: mode}),
     signal: ctrl ? ctrl.signal : undefined
+    });
   }).then(function(r){
     if (timer) clearTimeout(timer);
     if (!r.ok) throw new Error("door " + r.status);
@@ -761,6 +803,7 @@ $("reviewCancel").addEventListener("click", function(){
   $("reviewCard").classList.add("hidden");
 });
 $("reviewSave").addEventListener("click", function(){
+  if (peekMode) return;
   var clean = reviewRows.filter(function(r){ return nameKey(r.name).length >= 2; });
   if (!clean.length){ toast("There's nothing to save — add a name or tap Never mind."); return; }
   state.items = mergeItems(state.items, clean);
@@ -777,6 +820,7 @@ $("reviewSave").addEventListener("click", function(){
    just carries mode "item" and what comes back is a single item
    that fills a single review row. */
 $("itemBtn").addEventListener("click", function(){
+  if (peekMode) return;
   if (!READER_URL){
     $("handForm").classList.add("hidden");
     $("reviewCard").classList.add("hidden");
@@ -788,6 +832,7 @@ $("itemBtn").addEventListener("click", function(){
   $("itemFile").click();
 });
 $("itemFile").addEventListener("change", function(){
+  if (peekMode) return;
   var f = $("itemFile").files && $("itemFile").files[0];
   $("itemFile").value = "";
   if (f) readItemPhoto(f);
@@ -844,6 +889,7 @@ $("itemCancel").addEventListener("click", function(){
   $("itemReviewCard").classList.add("hidden");
 });
 $("itemSave").addEventListener("click", function(){
+  if (peekMode) return;
   if (!itemRow) return;
   var name = $("ivName").value;
   if (nameKey(name).length < 2){ toast("Give it a name first — or tap Never mind."); return; }
@@ -864,6 +910,7 @@ $("itemSave").addEventListener("click", function(){
 /* ---------------- recipe check ---------------- */
 var lastCheck = null;
 $("recipeForm").addEventListener("submit", function(ev){
+  if (peekMode){ ev.preventDefault(); return; }
   ev.preventDefault();
   var text = $("rText").value;
   var ings = extractIngredients(text);
@@ -895,6 +942,7 @@ $("recipeForm").addEventListener("submit", function(ev){
   $("recipeResult").scrollIntoView({behavior: "smooth", block: "start"});
 });
 $("rrToShop").addEventListener("click", function(){
+  if (peekMode) return;
   if (!lastCheck) return;
   var added = 0;
   lastCheck.need.forEach(function(n){
@@ -907,6 +955,7 @@ $("rrToShop").addEventListener("click", function(){
   if (added) showView("shop");
 });
 $("rrCook").addEventListener("click", function(){
+  if (peekMode) return;
   if (!lastCheck || !lastCheck.have.length) return;
   $("cookList").innerHTML = lastCheck.have.map(function(h){
     return "<li>" + esc(h.itemName) + " — 1 off (" + h.count + " now)</li>";
@@ -916,6 +965,7 @@ $("rrCook").addEventListener("click", function(){
 });
 $("cookNo").addEventListener("click", function(){ $("cookConfirm").classList.add("hidden"); });
 $("cookYes").addEventListener("click", function(){
+  if (peekMode) return;
   if (!lastCheck) return;
   var ids = lastCheck.have.map(function(h){ return h.itemId; });
   state.items = cookDeduct(state.items, ids);
@@ -933,6 +983,7 @@ $("rrClose").addEventListener("click", function(){
 
 /* ---------------- shopping list ---------------- */
 $("shopForm").addEventListener("submit", function(ev){
+  if (peekMode){ ev.preventDefault(); return; }
   ev.preventDefault();
   var name = $("sName").value.trim();
   if (!name) return;
@@ -966,6 +1017,7 @@ function renderShop(){
   });
 }
 $("shopClear").addEventListener("click", function(){
+  if (peekMode) return;
   var n = state.shopping.filter(function(s){ return s.done; }).length;
   if (!n){ toast("Nothing ticked off yet."); return; }
   state.shopping = state.shopping.filter(function(s){ return !s.done; });
@@ -973,8 +1025,109 @@ $("shopClear").addEventListener("click", function(){
   toast("Ticked ones cleared.");
 });
 
-/* ---------------- go ---------------- */
+/* Accounts + private account list. One pantry_lists row per user, locked
+   by row-level security. Samples never sync. Before the first merge on a
+   device the old local list is backed up. Later merges are 3-way by id so
+   deletes travel and neither side is silently dropped. */
+var recovery=false;
+var sb=null, authUser=null, approvedUser=false, syncUser=null, syncReady=false, mergeDoneFor=null, lastKnownCount=0;
+try{ if(window.supabase) sb=window.supabase.createClient("https://hjguojsuzkonkavfzpsv.supabase.co",READER_KEY); }catch(e){}
+function realState(x){ x=x||{}; return {items:(Array.isArray(x.items)?x.items:[]).filter(function(i){return i&&i.id&&!i.sample;}),shopping:(Array.isArray(x.shopping)?x.shopping:[]).filter(function(i){return i&&i.id;})}; }
+function mergeRows(account,local,base){
+  var A={},L={},B={}; account.forEach(function(x){A[x.id]=x;}); local.forEach(function(x){L[x.id]=x;}); (base||[]).forEach(function(id){B[id]=1;});
+  var ids={};
+  if(!base){ account.concat(local).forEach(function(x){ids[x.id]=1;}); }
+  else{
+    account.forEach(function(x){ if(L[x.id]||!B[x.id]) ids[x.id]=1; });
+    local.forEach(function(x){ if(A[x.id]||!B[x.id]) ids[x.id]=1; });
+  }
+  return Object.keys(ids).map(function(id){ return L[id]||A[id]; });
+}
+function mergePantry(account,local,base){ account=realState(account); local=realState(local);
+  return {items:mergeRows(account.items,local.items,base?base.items:null),shopping:mergeRows(account.shopping,local.shopping,base?base.shopping:null)}; }
+function baseOf(x){ return {items:x.items.map(function(i){return i.id;}),shopping:x.shopping.map(function(i){return i.id;})}; }
+function pushToAccount(){
+  if(!sb||!syncUser||!syncReady) return;
+  var data=realState(state), n=data.items.length+data.shopping.length;
+  if(!n&&lastKnownCount) return; /* empty is never allowed to wipe an account */
+  sb.from("pantry_lists").upsert({user_id:syncUser.id,data:data,updated_at:new Date().toISOString()},{onConflict:"user_id"}).then(function(r){
+    if(r.error){ try{localStorage.setItem(KEY+".syncDirty."+syncUser.id,"1");}catch(e){} return; }
+    lastKnownCount=n;
+    try{localStorage.setItem(KEY+".syncBase."+syncUser.id,JSON.stringify(baseOf(data)));localStorage.removeItem(KEY+".syncDirty."+syncUser.id);}catch(e){}
+  });
+}
+function setAcctNote(t){ $("acctNote").textContent=t||""; }
+function updateAccountUI(){
+  peekMode=!(authUser&&approvedUser); document.body.classList.toggle("peek",peekMode); $("peekNote").classList.toggle("hidden",!!authUser);
+  $("payCard").classList.toggle("hidden",!(authUser&&!approvedUser));
+  $("acctBtns").classList.toggle("hidden",!!authUser); $("acctOutBtns").classList.toggle("hidden",!authUser);
+  if(authUser&&!recovery) $("acctForm").classList.add("hidden");
+  $("acctText").textContent=authUser?("Signed in as "+(authUser.email||"")+(approvedUser?" — your shelves follow you.":".")):"Sign in, or make an account first. Then you can pay with that same email.";
+  showView(peekMode?"shelves":curView);
+}
+function checkApproved(user){
+  if(!sb||!user) return Promise.resolve(false);
+  return sb.rpc("current_email_is_approved").then(function(r){ return !r.error&&r.data===true; }).catch(function(){ return false; });
+}
+function gateUser(user){
+  approvedUser=false; updateAccountUI(); if(!user) return;
+  setAcctNote("Checking your account…");
+  checkApproved(user).then(function(ok){
+    if(!authUser||authUser.id!==user.id) return;
+    approvedUser=ok; setAcctNote(ok?"":"");
+    updateAccountUI(); if(ok) beginSync(user);
+  });
+}
+function beginSync(user){
+  if(!sb||mergeDoneFor===user.id) return; mergeDoneFor=user.id; syncUser=user; setAcctNote("Getting your shelves…");
+  sb.from("pantry_lists").select("data").eq("user_id",user.id).maybeSingle().then(function(r){
+    if(r.error){ syncReady=false; setAcctNote("Signed in, but I couldn't reach your account shelves just now. This device's list is safe and changes save here only."); updateAccountUI(); return; }
+    var account=r.data?r.data.data:{items:[],shopping:[]}; lastKnownCount=realState(account).items.length+realState(account).shopping.length;
+    try{ if(!localStorage.getItem(KEY+".backup."+user.id)) localStorage.setItem(KEY+".backup."+user.id,JSON.stringify(state)); }catch(e){}
+    var base=null; try{ base=JSON.parse(localStorage.getItem(KEY+".syncBase."+user.id)||"null"); }catch(e){}
+    if(localStorage.getItem(KEY+".syncDirty."+user.id)) base=null; /* failed push: union, lose nothing */
+    state=mergePantry(account,state,base); syncReady=true; save(); updateAccountUI();
+    setAcctNote("Your shelves are saved to your account.");
+  });
+}
+function plainAuthError(e){ var m=(e&&e.message)||"";
+  if(/invalid login/i.test(m)) return "That email and password don't match.";
+  if(/already/i.test(m)) return "That email already has an account — sign in instead.";
+  if(/at least/i.test(m)) return "Use a password of at least 6 characters.";
+  if(/confirm/i.test(m)) return "Confirm your email first, then sign in.";
+  return "Something went wrong. Check your connection and try again."; }
+function initAccounts(){
+  if(!sb){ setAcctNote("Accounts couldn't load just now. The sample is still here."); return; }
+  function msg(t){ $("aMsg").textContent=t||""; }
+  function fields(){ return {email:$("aEmail").value.trim(),password:$("aPass").value}; }
+  function open(){ $("acctForm").classList.remove("hidden"); $("aEmail").focus(); }
+  $("acctShowSignIn").onclick=open; $("acctShowSignUp").onclick=open;
+  $("aCancel").onclick=function(){$("acctForm").classList.add("hidden");msg("");};
+  $("acctForm").onsubmit=function(ev){ ev.preventDefault(); var f=fields();
+    if(recovery){ if(f.password.length<6){msg("Use at least 6 characters.");return;} sb.auth.updateUser({password:f.password}).then(function(r){msg(r.error?plainAuthError(r.error):"Password changed.");if(!r.error)recovery=false;}); return; }
+    if(!f.email||!f.password){msg("Type your email and password first.");return;}
+    sb.auth.signInWithPassword(f).then(function(r){ if(r.error) msg(plainAuthError(r.error)); }); };
+  $("aDoSignUp").onclick=function(){ var f=fields(); if(!f.email||f.password.length<6){msg("Type an email and a password of at least 6 characters.");return;}
+    sb.auth.signUp({email:f.email,password:f.password,options:{emailRedirectTo:location.href.split("#")[0]}}).then(function(r){
+      msg(r.error?plainAuthError(r.error):(r.data&&r.data.session?"":"Almost done — check your email to confirm, then sign in.")); }); };
+  $("aForgot").onclick=function(){ var e=$("aEmail").value.trim(); if(!e){msg("Type your email first.");return;}
+    sb.auth.resetPasswordForEmail(e,{redirectTo:location.href.split("#")[0]}).then(function(r){msg(r.error?plainAuthError(r.error):"Check your email for the password link.");}); };
+  $("acctSignOut").onclick=function(){ sb.auth.signOut(); };
+  $("payBtn").onclick=function(){
+    if(!authUser) return;
+    if(PAYMENT_LINK.indexOf("https://buy.stripe.com/")!==0){ $("payNote").textContent="The pay door is not open yet. Please check back soon."; return; }
+    location.href=PAYMENT_LINK+(PAYMENT_LINK.indexOf("?")>=0?"&":"?")+"prefilled_email="+encodeURIComponent(authUser.email||"");
+  };
+  $("payCheck").onclick=function(){ if(authUser) gateUser(authUser); };
+  sb.auth.getSession().then(function(r){ var s=r.data&&r.data.session; authUser=s?s.user:null; gateUser(authUser); });
+  sb.auth.onAuthStateChange(function(ev,s){ authUser=s?s.user:null;
+    if(ev==="PASSWORD_RECOVERY"){ recovery=true; $("acctForm").classList.remove("hidden"); msg("Type a new password, then tap Sign in."); }
+    if(ev==="SIGNED_OUT"){ approvedUser=false;syncUser=null;syncReady=false;mergeDoneFor=null;state=load()||{items:samples(),shopping:[]}; }
+    gateUser(authUser); });
+}
+
 showView("shelves");
+initAccounts();
 </script>
 </body>
 </html>
