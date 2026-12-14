@@ -1,0 +1,18 @@
+{
+  "name": "Can I Make This?",
+  "short_name": "Can I Make This?",
+  "description": "A simple pantry, fridge and freezer inventory. Keep up with what you have and check if you can make a recipe.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f3e6",
+  "theme_color": "#2f6b33",
+  "icons": [
+    {
+      "src": "logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
