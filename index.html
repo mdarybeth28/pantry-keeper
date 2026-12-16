@@ -288,6 +288,7 @@ var READER_URL = "https://hjguojsuzkonkavfzpsv.supabase.co/functions/v1/read-rec
 var READER_KEY = "sb_publishable_yjHwKR9--lQ1M3IFTt6j4g_pjJ7YGUq";  /* Can I Make This? project public key (wired 2026-11-21) */
 var PAYMENT_LINK = "https://buy.stripe.com/fZuaEXbky6mP7lH3JN0ZW0a"; /* public Stripe link only; never a secret */
 var DELETE_ACCOUNT_URL = "https://hjguojsuzkonkavfzpsv.supabase.co/functions/v1/delete-account";
+var NOTIFY_SIGNUP_URL = "https://hjguojsuzkonkavfzpsv.supabase.co/functions/v1/notify-signup";
 
 /* === PURE LOGIC (tested) === */
 var SHELVES = ["pantry", "fridge", "freezer"];
@@ -1217,6 +1218,11 @@ function initAccounts(){
     sb.auth.signInWithPassword(f).then(function(r){ if(r.error) msg(plainAuthError(r.error)); }); };
   $("aDoSignUp").onclick=function(){ var f=fields(); if(!f.email||f.password.length<6){msg("Type an email and a password of at least 6 characters.");return;}
     sb.auth.signUp({email:f.email,password:f.password,options:{emailRedirectTo:location.href.split("#")[0]}}).then(function(r){
+      /* A brand-new account knocks once so Mary gets her signup email.
+         The server trusts only the signed-in token, checks the account
+         is really new, and rings once per person. Nothing about the
+         list is sent, and a failed knock never blocks signing up. */
+      if(!r.error&&r.data&&r.data.session){ try{ fetch(NOTIFY_SIGNUP_URL,{method:"POST",headers:{"Content-Type":"application/json","apikey":READER_KEY,"Authorization":"Bearer "+r.data.session.access_token},body:"{}"}).catch(function(){}); }catch(e){} }
       msg(r.error?plainAuthError(r.error):(r.data&&r.data.session?"":"Almost done — check your email to confirm, then sign in.")); }); };
   $("aForgot").onclick=function(){ var e=$("aEmail").value.trim(); if(!e){msg("Type your email first.");return;}
     sb.auth.resetPasswordForEmail(e,{redirectTo:location.href.split("#")[0]}).then(function(r){msg(r.error?plainAuthError(r.error):"Check your email for the password link.");}); };
