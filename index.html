@@ -288,6 +288,7 @@
 var READER_URL = "https://hjguojsuzkonkavfzpsv.supabase.co/functions/v1/read-receipt";  /* Can I Make This? read-receipt door (wired 2026-11-21) */
 var READER_KEY = "sb_publishable_yjHwKR9--lQ1M3IFTt6j4g_pjJ7YGUq";  /* Can I Make This? project public key (wired 2026-11-21) */
 var PAYMENT_LINK = "https://buy.stripe.com/fZuaEXbky6mP7lH3JN0ZW0a"; /* public Stripe link only; never a secret */
+var IN_APP = /CanIMakeThisApp/.test(navigator.userAgent) || !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 var DELETE_ACCOUNT_URL = "https://hjguojsuzkonkavfzpsv.supabase.co/functions/v1/delete-account";
 var NOTIFY_SIGNUP_URL = "https://hjguojsuzkonkavfzpsv.supabase.co/functions/v1/notify-signup";
 
@@ -608,6 +609,13 @@ function toast(msg){
 }
 
 function showUpgrade(){
+  if (IN_APP){
+    $("payBtn").classList.add("hidden");
+    $("payCheck").classList.add("hidden");
+    var payPs = $("payCard").querySelectorAll("p");
+    if (payPs[1]) payPs[1].textContent = "Premium in the app is on its way. For now your free list holds 25 things, and adding by hand is always free.";
+    $("payNote").textContent = "";
+  }
   $("payCard").classList.remove("hidden");
   $("payCard").scrollIntoView({behavior: "smooth", block: "start"});
 }
@@ -1229,6 +1237,7 @@ function initAccounts(){
     sb.auth.resetPasswordForEmail(e,{redirectTo:location.href.split("#")[0]}).then(function(r){msg(r.error?plainAuthError(r.error):"Check your email for the password link.");}); };
   $("acctSignOut").onclick=function(){ sb.auth.signOut(); };
   $("payBtn").onclick=function(){
+    if(IN_APP) return;
     if(!authUser) return;
     if(PAYMENT_LINK.indexOf("https://buy.stripe.com/")!==0){ $("payNote").textContent="The pay door is not open yet. Please check back soon."; return; }
     location.href=PAYMENT_LINK+(PAYMENT_LINK.indexOf("?")>=0?"&":"?")+"prefilled_email="+encodeURIComponent(authUser.email||"");
