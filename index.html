@@ -94,6 +94,7 @@
          opacity:0;pointer-events:none;transition:opacity .25s;max-width:92vw;text-align:center;z-index:50;}
   #toast.show{opacity:1;}
   footer{color:var(--grey);font-size:15px;text-align:center;padding:0 18px 30px;}
+  .acctBottom{max-width:640px;margin:0 auto;padding:0 14px 30px;}
   .peeknote{background:#fff1c2;border:2px solid var(--gold);border-radius:14px;padding:14px 16px;margin:0 0 18px;}
   body.peek nav,body.peek .bigbtns,body.peek #receiptFile,body.peek #itemFile,body.peek #readerNote,body.peek #reviewCard,body.peek #itemReviewCard,body.peek #handForm,body.peek #sampleNote,body.peek #viewRecipe,body.peek #viewShop{display:none !important;}
 </style>
@@ -106,26 +107,6 @@
 </header>
 <main>
   <div class="peeknote" id="peekNote">👀 <b>Just a peek.</b> This is only a little sample. Make a free account to keep up to 25 things by hand — no card needed. The pics and your whole kitchen are $2.99 a month.</div>
-  <section id="acct" class="card">
-    <h2>Your account</h2><p id="acctText" class="hint"></p><p id="freeNote" class="hint"></p><p id="acctNote" class="hint"></p>
-    <div id="acctBtns" class="rowbtns"><button id="acctShowSignIn">Sign in</button><button class="plain" id="acctShowSignUp">Make an account</button></div>
-    <div id="acctOutBtns" class="rowbtns hidden"><button class="plain" id="acctSignOut">Sign out</button><button class="danger" id="acctDelete">Delete my account</button></div>
-    <form id="deleteForm" class="hidden">
-      <p style="margin:14px 0 6px;"><b>Delete your account?</b> This deletes your account, your shelves and your shopping list. It can't be undone.</p>
-      <p class="hint">Deleting here does not cancel a paid $2.99 subscription. If you pay, cancel that first through Stripe's link in its receipt emails, or email <a href="mailto:affiliatefindstools@gmail.com">affiliatefindstools@gmail.com</a> for help.</p>
-      <label for="deleteWord">Type DELETE to be sure</label>
-      <input id="deleteWord" type="text" autocomplete="off" autocapitalize="characters">
-      <p id="deleteMsg" class="hint"></p>
-      <div class="rowbtns"><button type="submit" class="danger" id="deleteYes">Yes, delete my account</button><button type="button" class="plain" id="deleteNo">Never mind</button></div>
-    </form>
-    <form id="acctForm" class="hidden">
-      <label for="aEmail">Email</label><input id="aEmail" type="email" autocomplete="email">
-      <label for="aPass">Password</label><input id="aPass" type="password" autocomplete="current-password">
-      <p id="aMsg" class="hint"></p>
-      <div class="rowbtns"><button type="submit" id="aDoSignIn">Sign in</button><button type="button" id="aDoSignUp">Make an account</button></div>
-      <div class="rowbtns"><button type="button" class="plain" id="aForgot">Forgot password</button><button type="button" class="plain" id="aCancel">Never mind</button></div>
-    </form>
-  </section>
   <section id="payCard" class="card hidden">
     <h2>Your free list holds 25 things.</h2>
     <p>Upgrade to snap your receipt, load it all at once, and keep your whole kitchen.</p>
@@ -319,6 +300,28 @@
   </section>
 </main>
 <footer>Can I Make This? — free for up to 25 things by hand; pics and no limit $2.99 a month. No ads and no tracking people. Your email is only for your account, and the app only keeps what you add. Mary does not look at your list. <a href="privacy.html">Privacy</a><br><br>💚 <a href="https://www.facebook.com/profile.php?id=61597367587276" target="_blank" rel="noopener">Inventory Buddy on Facebook</a><br><br>👥 <a href="https://www.facebook.com/groups/affiliatefindstools" target="_blank" rel="noopener">Amazon Beginners &amp; Beyond group</a><br><br>🎁 <a href="https://giftkeepersecret.com" target="_blank" rel="noopener">Gift Keeper</a><br><br>🐾 <a href="https://yourpetkeeper.com" target="_blank" rel="noopener">Pet Keeper</a><br><br>📊 <a href="https://whatdimake.com" target="_blank" rel="noopener">What'd I Make?</a><br><br>🔔 <a href="https://trialsandsubs.com" target="_blank" rel="noopener">Trials &amp; Subs</a><br><br>💚 <a href="https://chaoslifehacks.com" target="_blank" rel="noopener">Chaos Life Hacks</a><br><br>Mary Beth Finds · PO Box 921, Huntingdon, TN 38344</footer>
+<div class="acctBottom">
+  <section id="acct" class="card">
+    <h2>Your account</h2><p id="acctText" class="hint"></p><p id="freeNote" class="hint"></p><p id="acctNote" class="hint"></p>
+    <div id="acctBtns" class="rowbtns"><button id="acctShowSignIn">Sign in</button><button class="plain" id="acctShowSignUp">Make an account</button></div>
+    <div id="acctOutBtns" class="rowbtns hidden"><button class="plain" id="acctSignOut">Sign out</button><button class="danger" id="acctDelete">Delete my account</button></div>
+    <form id="deleteForm" class="hidden">
+      <p style="margin:14px 0 6px;"><b>Delete your account?</b> This deletes your account, your shelves and your shopping list. It can't be undone.</p>
+      <p class="hint">Deleting here does not cancel a paid $2.99 subscription. If you pay, cancel that first through Stripe's link in its receipt emails, or email <a href="mailto:affiliatefindstools@gmail.com">affiliatefindstools@gmail.com</a> for help.</p>
+      <label for="deleteWord">Type DELETE to be sure</label>
+      <input id="deleteWord" type="text" autocomplete="off" autocapitalize="characters">
+      <p id="deleteMsg" class="hint"></p>
+      <div class="rowbtns"><button type="submit" class="danger" id="deleteYes">Yes, delete my account</button><button type="button" class="plain" id="deleteNo">Never mind</button></div>
+    </form>
+    <form id="acctForm" class="hidden">
+      <label for="aEmail">Email</label><input id="aEmail" type="email" autocomplete="email">
+      <label for="aPass">Password</label><input id="aPass" type="password" autocomplete="current-password">
+      <p id="aMsg" class="hint"></p>
+      <div class="rowbtns"><button type="submit" id="aDoSignIn">Sign in</button><button type="button" id="aDoSignUp">Make an account</button></div>
+      <div class="rowbtns"><button type="button" class="plain" id="aForgot">Forgot password</button><button type="button" class="plain" id="aCancel">Never mind</button></div>
+    </form>
+  </section>
+</div>
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
