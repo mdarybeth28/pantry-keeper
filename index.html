@@ -247,6 +247,59 @@
         </div>
       </div>
     </div>
+    <!-- ============ SAVED RECIPES ============ -->
+    <div id="savedRecipes" class="card">
+      <h2>📖 My saved recipes</h2>
+      <p class="hint" style="margin:0 0 12px;">Your dishes, saved. Tap <b>Check my shelves</b> on one and I'll tell you what you've got and what you're missing.</p>
+      <div id="recipeList"></div>
+      <form id="recipeAddForm" class="hidden">
+        <label for="srName">What's the dish?</label>
+        <input id="srName" type="text" placeholder="Like: Cinnamon Roll Casserole…" autocomplete="off">
+        <label for="srIngs">Ingredients — one on each line (or with commas)</label>
+        <textarea id="srIngs" style="min-height:96px;" placeholder="Cinnamon rolls&#10;Eggs&#10;Milk&#10;Vanilla"></textarea>
+        <label for="srSteps">How to make it — the short version</label>
+        <textarea id="srSteps" style="min-height:96px;" placeholder="One step on each line is fine…"></textarea>
+        <div class="rowbtns">
+          <button type="submit" id="srSave">✅ Save this recipe</button>
+          <button type="button" class="plain" id="srCancel">Never mind</button>
+        </div>
+      </form>
+      <div class="rowbtns">
+        <button class="plain" id="recipeAddBtn">+ Save a recipe</button>
+      </div>
+      <div id="srResult" class="hidden" style="margin-top:16px;">
+        <h2 id="srResultTitle" style="font-size:22px;">Your recipe</h2>
+        <div id="srVerdict" style="font-size:21px;font-weight:700;color:var(--green-dark);"></div>
+        <div id="srHaveWrap">
+          <h3 style="margin:14px 0 0;font-size:20px;">✅ You have</h3>
+          <ul class="checklist" id="srHave"></ul>
+        </div>
+        <div id="srNeedWrap">
+          <h3 style="margin:14px 0 0;font-size:20px;">🛒 You need</h3>
+          <ul class="checklist" id="srNeed"></ul>
+        </div>
+        <div id="srStepsWrap" class="hidden">
+          <h3 style="margin:14px 0 0;font-size:20px;">📝 How to make it</h3>
+          <div id="srStepsText" style="margin-top:6px;"></div>
+        </div>
+        <div class="rowbtns">
+          <button id="srToShop" class="gold">🛒 Add the missing to my shopping list</button>
+        </div>
+        <div class="rowbtns">
+          <button id="srCook">🍳 I made this</button>
+          <button class="plain" id="srClose">Close</button>
+        </div>
+        <div id="srCookConfirm" class="hidden" style="margin-top:14px;">
+          <p style="margin:0 0 6px;"><b>Making it takes 1 off each of these:</b></p>
+          <ul class="checklist" id="srCookList"></ul>
+          <div class="rowbtns">
+            <button id="srCookYes">Yes, take them off</button>
+            <button class="plain" id="srCookNo">Never mind</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
   </section>
 
   <!-- ============ SHOPPING LIST ============ -->
@@ -571,12 +624,27 @@ function samples(){
     {id: newId(), name: "Frozen Peas", count: 1, shelf: "freezer", sample: true}
   ];
 }
+function seedRecipes(){
+  return [{
+    id: newId(),
+    name: "Cinnamon Roll Casserole",
+    ingredients: ["cinnamon rolls", "eggs", "milk", "vanilla"],
+    steps: "Cut each roll in 4 pieces and spread them in a greased 9x13 pan.\n" +
+      "Whisk 4 eggs, 1/2 cup milk and a splash of vanilla, and pour it over.\n" +
+      "Bake at 350\u00b0F for 25\u201330 minutes.\n" +
+      "Warm the icing that comes with the rolls and drizzle it on top.",
+    sample: true
+  }];
+}
 function load(){
   try {
     var raw = localStorage.getItem(KEY);
     if (raw){
       var s = JSON.parse(raw);
-      if (s && Array.isArray(s.items) && Array.isArray(s.shopping)) return s;
+      if (s && Array.isArray(s.items) && Array.isArray(s.shopping)){
+        if (!Array.isArray(s.recipes)) s.recipes = [];
+        return s;
+      }
     }
   } catch (e) {}
   return null;
@@ -586,7 +654,7 @@ function save(){
   pushToAccount();
 }
 state = load();
-if (!state){ state = {items: samples(), shopping: []}; save(); }
+if (!state){ state = {items: samples(), shopping: [], recipes: seedRecipes()}; save(); }
 /* Signed out is always a read-only sample peek. A real list already on
    this device stays in storage, untouched, and merges on sign-in. */
 var peekMode = true;
@@ -640,6 +708,7 @@ function showView(v){
   $("navRecipe").classList.toggle("on", v === "recipe");
   $("navShop").classList.toggle("on", v === "shop");
   if (v === "shelves") renderShelves();
+  if (v === "recipe") renderRecipes();
   if (v === "shop") renderShop();
 }
 $("navShelves").addEventListener("click", function(){ showView("shelves"); });
@@ -1072,6 +1141,153 @@ $("rrClose").addEventListener("click", function(){
   lastCheck = null;
 });
 
+/* ---------------- saved recipes ----------------
+   Mary's dishes, saved with what they need and the short how-to.
+   Recipes live in the same state (and the same account row) as the
+   shelves and the shopping list — see realState/mergePantry. They
+   are not shelf things: they never count toward the free 25, and
+   there is no paid door on them. Checking one runs the very same
+   matchIngredients the paste-a-recipe check uses. */
+function parseRecipeIngredients(text){
+  var out = [], seen = {};
+  String(text || "").split(/[\n,]+/).forEach(function(line){
+    var raw = line.trim();
+    if (!raw) return;
+    var c = cleanIngredientLine(raw);
+    if (!c && nameKey(raw).length >= 2) c = raw.replace(/\s+/g, " ");
+    if (!c) return;
+    var k = nameKey(c);
+    if (seen[k]) return;
+    seen[k] = 1;
+    out.push(c);
+  });
+  return out;
+}
+function renderRecipes(){
+  var box = $("recipeList");
+  if (!box) return;
+  var list = (state.recipes || []).slice().sort(function(a, b){ return a.name.localeCompare(b.name); });
+  if (!list.length){
+    box.innerHTML = '<div class="empty">No saved recipes yet.<br>' +
+      'Tap <b>+ Save a recipe</b> and start with the dish name — what it needs, and the short how-to.</div>';
+    return;
+  }
+  box.innerHTML = list.map(function(r){
+    return '<div class="item"><div class="top"><span class="name">' + esc(r.name) +
+      (r.sample ? '<span class="pill sample">sample</span>' : "") +
+      '</span></div>' +
+      '<div class="hint">' + r.ingredients.length + (r.ingredients.length === 1 ? " ingredient" : " ingredients") + '</div>' +
+      (peekMode ? '' :
+      '<div class="actions">' +
+      '<button data-act="check" data-id="' + r.id + '">🍳 Check my shelves</button>' +
+      '<button class="danger" data-act="del" data-id="' + r.id + '">Take off</button>' +
+      '</div>') + '</div>';
+  }).join("");
+  box.querySelectorAll("button[data-act]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var id = b.getAttribute("data-id");
+      var r = (state.recipes || []).filter(function(x){ return x.id === id; })[0];
+      if (!r) return;
+      if (b.getAttribute("data-act") === "check"){
+        checkSavedRecipe(r);
+      } else {
+        state.recipes = state.recipes.filter(function(x){ return x.id !== id; });
+        if (srCheck && srCheck.recipe.id === id){ srCheck = null; $("srResult").classList.add("hidden"); }
+        save(); renderRecipes();
+        toast(r.name + " taken off your recipes.");
+      }
+    });
+  });
+}
+$("recipeAddBtn").addEventListener("click", function(){
+  if (peekMode) return;
+  $("recipeAddForm").classList.remove("hidden");
+  $("recipeAddBtn").classList.add("hidden");
+  $("srName").focus();
+});
+$("srCancel").addEventListener("click", function(){
+  $("recipeAddForm").classList.add("hidden");
+  $("recipeAddBtn").classList.remove("hidden");
+});
+$("recipeAddForm").addEventListener("submit", function(ev){
+  if (peekMode){ ev.preventDefault(); return; }
+  ev.preventDefault();
+  var name = $("srName").value.trim();
+  if (!name){ toast("Give the dish a name first."); return; }
+  var ings = parseRecipeIngredients($("srIngs").value);
+  if (!ings.length){ toast("Add at least one ingredient — one on each line."); return; }
+  if (!Array.isArray(state.recipes)) state.recipes = [];
+  state.recipes.push({id: newId(), name: prettyName(name), ingredients: ings, steps: $("srSteps").value.trim()});
+  save();
+  $("srName").value = ""; $("srIngs").value = ""; $("srSteps").value = "";
+  $("recipeAddForm").classList.add("hidden");
+  $("recipeAddBtn").classList.remove("hidden");
+  renderRecipes();
+  toast(prettyName(name) + " saved to your recipes.");
+});
+var srCheck = null;
+function checkSavedRecipe(r){
+  var res = matchIngredients(r.ingredients, state.items);
+  srCheck = {recipe: r, result: res};
+  $("srResultTitle").textContent = "🍳 " + r.name;
+  $("srVerdict").textContent = res.need.length === 0
+    ? "🎉 You can make this!"
+    : "You're missing " + res.need.length + (res.need.length === 1 ? " thing." : " things.");
+  $("srHaveWrap").classList.toggle("hidden", !res.have.length);
+  $("srNeedWrap").classList.toggle("hidden", !res.need.length);
+  $("srHave").innerHTML = res.have.map(function(h){
+    return "<li>" + esc(h.ingredient) + ' <span class="pill">' + esc(h.itemName) + " × " + h.count + " · " + h.shelf + "</span></li>";
+  }).join("");
+  $("srNeed").innerHTML = res.need.map(function(n){ return "<li>" + esc(n) + "</li>"; }).join("");
+  var steps = String(r.steps || "").trim();
+  $("srStepsWrap").classList.toggle("hidden", !steps);
+  $("srStepsText").innerHTML = steps ? esc(steps).replace(/\n/g, "<br>") : "";
+  $("srToShop").classList.toggle("hidden", !res.need.length);
+  $("srCook").classList.toggle("hidden", !res.have.length);
+  $("srCookConfirm").classList.add("hidden");
+  $("srResult").classList.remove("hidden");
+  $("srResult").scrollIntoView({behavior: "smooth", block: "start"});
+}
+$("srToShop").addEventListener("click", function(){
+  if (peekMode) return;
+  if (!srCheck) return;
+  var added = 0;
+  srCheck.result.need.forEach(function(n){
+    var key = nameKey(n);
+    var already = state.shopping.some(function(s){ return nameKey(s.name) === key && !s.done; });
+    if (!already){ state.shopping.push({id: newId(), name: prettyName(n), done: false}); added++; }
+  });
+  save();
+  toast(added ? added + (added === 1 ? " thing" : " things") + " added to your shopping list." : "Those are already on your shopping list.");
+  if (added) showView("shop");
+});
+$("srCook").addEventListener("click", function(){
+  if (peekMode) return;
+  if (!srCheck || !srCheck.result.have.length) return;
+  $("srCookList").innerHTML = srCheck.result.have.map(function(h){
+    return "<li>" + esc(h.itemName) + " — 1 off (" + h.count + " now)</li>";
+  }).join("");
+  $("srCookConfirm").classList.remove("hidden");
+  $("srCookConfirm").scrollIntoView({behavior: "smooth", block: "start"});
+});
+$("srCookNo").addEventListener("click", function(){ $("srCookConfirm").classList.add("hidden"); });
+$("srCookYes").addEventListener("click", function(){
+  if (peekMode) return;
+  if (!srCheck) return;
+  var ids = srCheck.result.have.map(function(h){ return h.itemId; });
+  state.items = cookDeduct(state.items, ids);
+  save();
+  $("srCookConfirm").classList.add("hidden");
+  $("srResult").classList.add("hidden");
+  srCheck = null;
+  renderRecipes();
+  toast("Yum! Your shelves are up to date.");
+});
+$("srClose").addEventListener("click", function(){
+  $("srResult").classList.add("hidden");
+  srCheck = null;
+});
+
 /* ---------------- shopping list ---------------- */
 $("shopForm").addEventListener("submit", function(ev){
   if (peekMode){ ev.preventDefault(); return; }
@@ -1123,7 +1339,7 @@ $("shopClear").addEventListener("click", function(){
 var recovery=false;
 var sb=null, authUser=null, approvedUser=false, syncUser=null, syncReady=false, mergeDoneFor=null, syncSettledFor=null, accountReady=false, lastKnownCount=0;
 try{ if(window.supabase) sb=window.supabase.createClient("https://hjguojsuzkonkavfzpsv.supabase.co",READER_KEY); }catch(e){}
-function realState(x){ x=x||{}; return {items:(Array.isArray(x.items)?x.items:[]).filter(function(i){return i&&i.id&&!i.sample;}),shopping:(Array.isArray(x.shopping)?x.shopping:[]).filter(function(i){return i&&i.id;})}; }
+function realState(x){ x=x||{}; return {items:(Array.isArray(x.items)?x.items:[]).filter(function(i){return i&&i.id&&!i.sample;}),shopping:(Array.isArray(x.shopping)?x.shopping:[]).filter(function(i){return i&&i.id;}),recipes:(Array.isArray(x.recipes)?x.recipes:[]).filter(function(r){return r&&r.id&&r.name&&!r.sample;}).map(function(r){return {id:r.id,name:String(r.name),ingredients:(Array.isArray(r.ingredients)?r.ingredients:[]).map(function(g){return String(g);}),steps:String(r.steps||"")};})}; }
 function mergeRows(account,local,base){
   var A={},L={},B={}; account.forEach(function(x){A[x.id]=x;}); local.forEach(function(x){L[x.id]=x;}); (base||[]).forEach(function(id){B[id]=1;});
   var ids={};
@@ -1135,11 +1351,11 @@ function mergeRows(account,local,base){
   return Object.keys(ids).map(function(id){ return L[id]||A[id]; });
 }
 function mergePantry(account,local,base){ account=realState(account); local=realState(local);
-  return {items:mergeRows(account.items,local.items,base?base.items:null),shopping:mergeRows(account.shopping,local.shopping,base?base.shopping:null)}; }
-function baseOf(x){ return {items:x.items.map(function(i){return i.id;}),shopping:x.shopping.map(function(i){return i.id;})}; }
+  return {items:mergeRows(account.items,local.items,base?base.items:null),shopping:mergeRows(account.shopping,local.shopping,base?base.shopping:null),recipes:mergeRows(account.recipes,local.recipes,base?base.recipes:null)}; }
+function baseOf(x){ return {items:x.items.map(function(i){return i.id;}),shopping:x.shopping.map(function(i){return i.id;}),recipes:(x.recipes||[]).map(function(r){return r.id;})}; }
 function pushToAccount(){
   if(!sb||!syncUser||!syncReady) return;
-  var data=realState(state), n=data.items.length+data.shopping.length;
+  var data=realState(state), n=data.items.length+data.shopping.length+data.recipes.length;
   if(!n&&lastKnownCount) return; /* empty is never allowed to wipe an account */
   sb.from("pantry_lists").upsert({user_id:syncUser.id,data:data,updated_at:new Date().toISOString()},{onConflict:"user_id"}).then(function(r){
     if(r.error){ try{localStorage.setItem(KEY+".syncDirty."+syncUser.id,"1");}catch(e){}
@@ -1196,7 +1412,7 @@ function beginSync(user){
   }
   sb.from("pantry_lists").select("data").eq("user_id",user.id).maybeSingle().then(function(r){
     if(r.error){ syncFailed(); return; }
-    var account=r.data?r.data.data:{items:[],shopping:[]}; lastKnownCount=realState(account).items.length+realState(account).shopping.length;
+    var account=r.data?r.data.data:{items:[],shopping:[],recipes:[]}; lastKnownCount=realState(account).items.length+realState(account).shopping.length+realState(account).recipes.length;
     try{ if(!localStorage.getItem(KEY+".backup."+user.id)) localStorage.setItem(KEY+".backup."+user.id,JSON.stringify(state)); }catch(e){}
     var base=null; try{ base=JSON.parse(localStorage.getItem(KEY+".syncBase."+user.id)||"null"); }catch(e){}
     if(localStorage.getItem(KEY+".syncDirty."+user.id)) base=null; /* failed push: union, lose nothing */
@@ -1258,7 +1474,7 @@ function initAccounts(){
          account is really gone. */
       syncUser=null; syncReady=false; mergeDoneFor=null; syncSettledFor=null; accountReady=false; approvedUser=false; lastKnownCount=0;
       try{ [KEY,KEY+".backup."+who.id,KEY+".syncBase."+who.id,KEY+".syncDirty."+who.id].forEach(function(k){ localStorage.removeItem(k); }); }catch(e){}
-      state={items:samples(),shopping:[]}; authUser=null;
+      state={items:samples(),shopping:[],recipes:seedRecipes()}; authUser=null;
       $("deleteYes").disabled=false; $("deleteForm").classList.add("hidden");
       try{ sb.auth.signOut({scope:"local"}); }catch(e){}
       updateAccountUI(); toast("Your account and list are deleted.");
@@ -1267,7 +1483,7 @@ function initAccounts(){
   sb.auth.getSession().then(function(r){ var s=r.data&&r.data.session; authUser=s?s.user:null; gateUser(authUser); });
   sb.auth.onAuthStateChange(function(ev,s){ authUser=s?s.user:null;
     if(ev==="PASSWORD_RECOVERY"){ recovery=true; $("acctForm").classList.remove("hidden"); msg("Type a new password, then tap Sign in."); }
-    if(ev==="SIGNED_OUT"){ approvedUser=false;syncUser=null;syncReady=false;mergeDoneFor=null;syncSettledFor=null;accountReady=false;state=load()||{items:samples(),shopping:[]}; }
+    if(ev==="SIGNED_OUT"){ approvedUser=false;syncUser=null;syncReady=false;mergeDoneFor=null;syncSettledFor=null;accountReady=false;state=load()||{items:samples(),shopping:[],recipes:seedRecipes()}; }
     gateUser(authUser); });
 }
 
